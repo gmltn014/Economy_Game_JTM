@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>수련회 경제 게임 - 스마트폰 런처 (TEST)</title>
-  <!-- Supabase JS SDK -->
+  <title>수련회 경제 게임 - 스마트폰 런처 (TEST v0.2)</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -34,7 +33,6 @@
       min-height: 100vh;
     }
 
-    /* 스마트폰 프레임 */
     .phone-frame {
       width: 100%;
       max-width: 420px;
@@ -56,7 +54,7 @@
       }
     }
 
-    /* 1. 상단 테스트 배지 + 상태바 */
+    /* 상단 테스트 배지 + 상태바 */
     .test-banner {
       background: #fef08a;
       color: #854d0e;
@@ -111,7 +109,6 @@
       font-size: 14px;
     }
 
-    /* 긴급 속보 티커 */
     .breaking-news {
       background: var(--danger);
       color: #fff;
@@ -130,7 +127,6 @@
       50% { background-color: #b91c1c; }
     }
 
-    /* 2. 메인 콘텐츠 영역 */
     .screen-body {
       flex: 1;
       overflow-y: auto;
@@ -138,7 +134,6 @@
       position: relative;
     }
 
-    /* 홈 런처 (월페이퍼 & 앱 그리드) */
     .home-screen {
       background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
       min-height: 100%;
@@ -150,7 +145,7 @@
     }
 
     .asset-summary-card {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(8px);
       border-radius: 16px;
       padding: 16px;
@@ -228,7 +223,6 @@
       border: 2px solid #fff;
     }
 
-    /* 개별 앱 화면 공통 */
     .app-view {
       display: none;
       flex-direction: column;
@@ -263,18 +257,19 @@
     .btn {
       border: none;
       border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
+      padding: 8px 10px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       transition: opacity 0.15s;
     }
 
     .btn:active { opacity: 0.8; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-dark { background: #334155; color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
-    .btn-outline { background: #f1f5f9; color: var(--text-main); }
 
     input, select {
       width: 100%;
@@ -285,7 +280,6 @@
       margin-top: 4px;
     }
 
-    /* 주식/부동산 아이템 */
     .stock-row {
       display: flex;
       justify-content: space-between;
@@ -296,7 +290,6 @@
     .tag-down { color: #2563eb; font-weight: 700; font-size: 12px; }
     .tag-neutral { color: #64748b; font-weight: 700; font-size: 12px; }
 
-    /* 채팅 UI */
     .chat-box {
       height: 360px;
       overflow-y: auto;
@@ -329,7 +322,6 @@
       margin-bottom: 2px;
     }
 
-    /* 3. 하단 내비게이션 바 */
     .nav-bar {
       background: #fff;
       border-top: 1px solid #e2e8f0;
@@ -350,11 +342,8 @@
       cursor: pointer;
     }
 
-    .nav-btn:active {
-      background: #f1f5f9;
-    }
+    .nav-btn:active { background: #f1f5f9; }
 
-    /* 로그인 모달 */
     .login-overlay {
       position: absolute;
       inset: 0;
@@ -380,10 +369,10 @@
 <div class="phone-frame">
   <!-- 테스트 버전 표시 헤더 -->
   <div class="test-banner">
-    <span>🛠️ TEST VERSION v0.1 (참가자용)</span>
+    <span>🛠️ TEST VERSION v0.2 (참가자용)</span>
     <div>
       <button onclick="simulateNextTurn()">+1개월 테스트</button>
-      <button onclick="simulateGodsPlan()">속보 테스트</button>
+      <button onclick="simulateCompetitorBuy()">타인 부동산매입</button>
     </div>
   </div>
 
@@ -458,7 +447,7 @@
     <div id="app-stock" class="app-view">
       <div class="app-header">
         <h2>📈 수련회 증권거래소</h2>
-        <span style="font-size:12px; color:var(--text-sub);">매달 자동 변동</span>
+        <span style="font-size:12px; color:var(--text-sub);">평단가 · 예상수익 비교</span>
       </div>
       <div id="stockList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </div>
@@ -467,7 +456,7 @@
     <div id="app-property" class="app-view">
       <div class="app-header">
         <h2>🏢 수련회 부동산</h2>
-        <span style="font-size:12px; color:var(--text-sub);">매달 월세 자동 입금</span>
+        <span style="font-size:12px; color:var(--text-sub);">매입자 수(1/N)만큼 수익 분배</span>
       </div>
       <div id="propertyList" style="display:flex; flex-direction:column; gap:10px;"></div>
     </div>
@@ -553,7 +542,7 @@
   <div class="login-overlay" id="loginModal">
     <div class="login-card">
       <div style="display:inline-block; background:#fef08a; color:#854d0e; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px; margin-bottom:8px;">
-        TEST VERSION v0.1
+        TEST VERSION v0.2
       </div>
       <h2 style="font-size:20px; margin-bottom:6px;">수련회 경제 게임 접속</h2>
       <p style="font-size:13px; color:var(--text-sub); margin-bottom:16px;">이름과 소속 조를 입력하면 전용 스마트폰이 열립니다.</p>
@@ -569,7 +558,6 @@
 <script>
   // ============================================================================
   // [설정 영역] Supabase URL과 Anon Key를 넣으면 실제 DB와 연동됩니다.
-  // 비워두면 GitHub Pages에서 단독 테스트 가능한 로컬 모드로 자동 실행됩니다.
   // ============================================================================
   const SUPABASE_URL = ""; 
   const SUPABASE_ANON_KEY = "";
@@ -577,16 +565,14 @@
   const isSupabaseMode = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
   const sb = isSupabaseMode ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-  // 익명 닉네임 생성용 단어
   const ADJECTIVES = ["은혜받은", "지혜로운", "배고픈", "기도하는", "열정적인", "눈치빠른", "행복한", "수상한"];
   const ANIMALS = ["다람쥐", "붕어빵", "알파카", "펭귄", "고양이", "쿼카", "호랑이", "거북이"];
 
-  // 앱 상태 관리
   let navHistory = ["home"];
   let usedMissions = new Set();
   let state = {
     turn: 1,
-    breakingNews: "수련회 경제 게임 테스트 모드입니다. 상단 버튼으로 턴을 넘겨보세요!",
+    breakingNews: "수련회 경제 게임 테스트 모드입니다. 상단 버튼으로 테스트해보세요!",
     me: null,
     players: [],
     stocks: [
@@ -597,36 +583,52 @@
       { ticker: "JON", name: "요나 기상청", risk_level: "고위험", current_price: 300000, prev_price: 300000, status: "ACTIVE" },
       { ticker: "BBL", name: "바벨탑 건설", risk_level: "고위험", current_price: 500000, prev_price: 500000, status: "ACTIVE" }
     ],
+    // owners: [{ id, name }] 배열로 다중 소유자 관리
     properties: [
-      { id: 1, name: "수련회장 간이 매점", price: 8000000, monthly_rent: 400000, owner_id: null, owner_name: null },
-      { id: 2, name: "야외 바비큐장", price: 15000000, monthly_rent: 800000, owner_id: null, owner_name: null },
-      { id: 3, name: "은혜관 소예배실", price: 25000000, monthly_rent: 1400000, owner_id: null, owner_name: null },
-      { id: 4, name: "소망동 단체 숙소", price: 40000000, monthly_rent: 2300000, owner_id: null, owner_name: null },
-      { id: 5, name: "비전센터 식당동", price: 65000000, monthly_rent: 3900000, owner_id: null, owner_name: null },
-      { id: 6, name: "수련회관 대성전", price: 100000000, monthly_rent: 6500000, owner_id: null, owner_name: null }
+      { id: 1, name: "수련회장 간이 매점", price: 8000000, monthly_rent: 600000, owners: [] },
+      { id: 2, name: "야외 바비큐장", price: 15000000, monthly_rent: 1200000, owners: [] },
+      { id: 3, name: "은혜관 소예배실", price: 25000000, monthly_rent: 2100000, owners: [] },
+      { id: 4, name: "소망동 단체 숙소", price: 40000000, monthly_rent: 3600000, owners: [] },
+      { id: 5, name: "비전센터 식당동", price: 65000000, monthly_rent: 6000000, owners: [] },
+      { id: 6, name: "수련회관 대성전", price: 100000000, monthly_rent: 9600000, owners: [] }
     ],
     news: [
-      { turn: 1, category: "ECONOMY", title: "[개장] 수련회 증권거래소 및 부동산 시장 오픈", content: "5년(60개월) 동안 자산을 불려 최고의 부자가 되어보세요!" }
+      { turn: 1, category: "ECONOMY", title: "[개장] 수련회 증권거래소 및 부동산 시장 오픈", content: "부동산은 같은 장소를 여러 명이 살수록 월세가 1/N로 줄어듭니다!" }
     ],
     chats: [
       { real_name: "시스템", anon_nickname: "안내봇", message: "익명 광장에 오신 것을 환영합니다! 자유롭게 정보를 나누세요.", isMine: false }
     ]
   };
 
-  // 금액 포맷팅 (원 -> 만 원)
   function formatManWon(won) {
     const man = Math.floor(won / 10000);
     return man.toLocaleString() + "만 원";
   }
 
-  // 턴 -> 연·월 변환 (1 -> 1년 1월)
   function formatTurnDate(turn) {
     const year = Math.floor((turn - 1) / 12) + 1;
     const month = ((turn - 1) % 12) + 1;
     return `${year}년 ${month}월`;
   }
 
-  // 게임 접속
+  function getHolding(portfolio, ticker) {
+    const item = (portfolio || {})[ticker];
+    if (!item) return { qty: 0, cost: 0 };
+    if (typeof item === "number") return { qty: item, cost: 0 };
+    return { qty: item.qty || 0, cost: item.cost || 0 };
+  }
+
+  // 부동산 현재 소유자 목록 및 1인당 예상 월세 계산 헬퍼
+  function getPropertyStats(prop) {
+    const owners = Array.isArray(prop.owners) ? prop.owners : [];
+    const count = owners.length;
+    // 이미 소유자가 있으면 현재 인원 기준 분배액, 0명이면 단독 매입 시 전액
+    const currentPerPersonRent = count > 0 ? Math.floor(prop.monthly_rent / count) : prop.monthly_rent;
+    // 내가 새로 매입할 경우(인원 + 1) 받게 될 예상 월세
+    const expectedRentIfIBuy = Math.floor(prop.monthly_rent / (count + 1));
+    return { owners, count, currentPerPersonRent, expectedRentIfIBuy };
+  }
+
   async function joinGame() {
     const name = document.getElementById("loginName").value.trim();
     const team = document.getElementById("loginTeam").value.trim() || "1조";
@@ -636,7 +638,6 @@
                      ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
 
     if (isSupabaseMode) {
-      // 기존 플레이어 확인 또는 신규 생성
       const { data: existing } = await sb.from("game_players").select("*").eq("name", name).maybeSingle();
       if (existing) {
         state.me = existing;
@@ -650,7 +651,6 @@
       await syncFromSupabase();
       subscribeRealtime();
     } else {
-      // 로컬 테스트 모드
       state.me = {
         id: "local-me",
         name,
@@ -670,7 +670,6 @@
     renderAll();
   }
 
-  // Supabase 데이터 동기화
   async function syncFromSupabase() {
     if (!isSupabaseMode) return;
     const [stRes, plRes, skRes, prRes, nwRes, chRes] = await Promise.all([
@@ -700,7 +699,6 @@
     renderAll();
   }
 
-  // 실시간 구독
   function subscribeRealtime() {
     sb.channel("game-all")
       .on("postgres_changes", { event: "*", schema: "public" }, () => {
@@ -709,7 +707,6 @@
       .subscribe();
   }
 
-  // 화면 내비게이션 (홈 / 뒤로가기)
   function openApp(appName) {
     if (navHistory[navHistory.length - 1] !== appName) {
       navHistory.push(appName);
@@ -742,15 +739,6 @@
     }
   }
 
-  // 보유 주식 정보 안전 추출 헬퍼 (기존 숫자 형식과 호환)
-  function getHolding(portfolio, ticker) {
-    const item = (portfolio || {})[ticker];
-    if (!item) return { qty: 0, cost: 0 };
-    if (typeof item === "number") return { qty: item, cost: 0 };
-    return { qty: item.qty || 0, cost: item.cost || 0 };
-  }
-
-  // 전체 UI 렌더링 (주식 평가액 계산 부분 반영)
   function renderAll() {
     if (!state.me) return;
 
@@ -762,7 +750,7 @@
     }
 
     const propVal = state.properties
-      .filter(p => p.owner_id === state.me.id)
+      .filter(p => (p.owners || []).some(o => o.id === state.me.id))
       .reduce((sum, p) => sum + p.price, 0);
 
     const totalAsset = state.me.cash + stockVal + propVal;
@@ -788,7 +776,7 @@
     renderChat();
   }
 
-  // 주식 화면 렌더링 (평단가 vs 현재가, 총 예상 수익 표시)
+  // 1. 주식 화면 렌더링 (평단가 비교 + 전량 매도 버튼 포함)
   function renderStocks() {
     const container = document.getElementById("stockList");
     container.innerHTML = state.stocks
@@ -802,7 +790,6 @@
           ? `<span style="background:#ef4444;color:#fff;font-size:10px;padding:2px 5px;border-radius:4px;margin-left:4px;">상폐예고</span>`
           : "";
 
-        // 내 보유 현황 및 예상 수익 계산
         const { qty, cost } = getHolding(state.me.portfolio, s.ticker);
         let profitBoxHtml = "";
 
@@ -847,16 +834,16 @@
               </div>
             </div>
             ${profitBoxHtml}
-            <div style="display:flex; gap:8px; margin-top:10px;">
+            <div style="display:flex; gap:6px; margin-top:10px;">
               <button class="btn btn-danger" style="flex:1;" onclick="tradeStock('${s.ticker}', 1)">1주 매수</button>
-              <button class="btn btn-primary" style="flex:1;" onclick="tradeStock('${s.ticker}', -1)">1주 매도</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="tradeStock('${s.ticker}', -1)" ${qty === 0 ? "disabled" : ""}>1주 매도</button>
+              <button class="btn btn-dark" style="flex:1.1;" onclick="sellAllStock('${s.ticker}')" ${qty === 0 ? "disabled" : ""}>전량 매도</button>
             </div>
           </div>
         `;
       }).join("");
   }
 
-  // 주식 매수/매도 (평단가 및 원금 자동 갱신)
   async function tradeStock(ticker, delta) {
     const stock = state.stocks.find(s => s.ticker === ticker);
     if (!stock) return;
@@ -865,7 +852,6 @@
     const current = getHolding(portfolio, ticker);
 
     if (delta > 0) {
-      // 매수: 원금에 현재 매수가 누적
       if (state.me.cash < stock.current_price) return alert("현금이 부족합니다!");
       state.me.cash -= stock.current_price;
       portfolio[ticker] = {
@@ -873,7 +859,6 @@
         cost: current.cost + stock.current_price
       };
     } else {
-      // 매도: 평균 매수가 비율만큼 원금 차감
       if (current.qty <= 0) return alert("보유한 주식이 없습니다!");
       const avgPrice = current.cost / current.qty;
       state.me.cash += stock.current_price;
@@ -890,33 +875,76 @@
     }
 
     state.me.portfolio = portfolio;
-
     if (isSupabaseMode) {
       await sb.from("game_players").update({ cash: state.me.cash, portfolio }).eq("id", state.me.id);
     }
     renderAll();
   }
 
-  // 부동산 렌더링
+  // 주식 전량 매도
+  async function sellAllStock(ticker) {
+    const stock = state.stocks.find(s => s.ticker === ticker);
+    if (!stock) return;
+
+    const portfolio = { ...(state.me.portfolio || {}) };
+    const current = getHolding(portfolio, ticker);
+    if (current.qty <= 0) return alert("보유한 주식이 없습니다!");
+
+    const totalSellPrice = stock.current_price * current.qty;
+    const profit = totalSellPrice - current.cost;
+    const profitSign = profit > 0 ? "+" : "";
+
+    state.me.cash += totalSellPrice;
+    delete portfolio[ticker];
+    state.me.portfolio = portfolio;
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash, portfolio }).eq("id", state.me.id);
+    }
+    alert(`💰 ${stock.name} ${current.qty}주 전량 매도 완료!\n수령액: ${formatManWon(totalSellPrice)} (실현손익: ${profitSign}${formatManWon(profit)})`);
+    renderAll();
+  }
+
+  // 2. 부동산 화면 렌더링 (중복 매입 가능 & 소유자 수 반비례 수익 표시)
   function renderProperties() {
     const container = document.getElementById("propertyList");
     container.innerHTML = state.properties.map(p => {
-      const isMine = p.owner_id === state.me.id;
-      const isOwned = Boolean(p.owner_id);
+      const { owners, count, currentPerPersonRent, expectedRentIfIBuy } = getPropertyStats(p);
+      const isMine = owners.some(o => o.id === state.me.id);
+      const ownerNames = count > 0 ? owners.map(o => o.name).join(", ") : "없음 (단독 매입 가능)";
+
+      let rentStatusHtml = "";
+      if (count === 0) {
+        rentStatusHtml = `<span style="color:var(--primary); font-weight:700;">단독 매입 시 월세 +${formatManWon(p.monthly_rent)}</span>`;
+      } else {
+        rentStatusHtml = `<span style="color:#d97706; font-weight:700;">현재 ${count}명 공유 중 (1인당 +${formatManWon(currentPerPersonRent)}/월)</span>`;
+      }
+
       let actionHtml = "";
       if (isMine) {
-        actionHtml = `<span style="color:var(--success); font-weight:800; font-size:13px;">✅ 내 소유 (매달 월세 수령 중)</span>`;
-      } else if (isOwned) {
-        actionHtml = `<span style="color:var(--text-sub); font-size:12px;">소유자: <b>${p.owner_name}</b></span>`;
+        actionHtml = `
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px 10px; font-size:12px; color:#15803d; font-weight:700;">
+            ✅ 보유 중 — 이번 달 예상 월세: +${formatManWon(currentPerPersonRent)}
+          </div>
+        `;
       } else {
-        actionHtml = `<button class="btn btn-primary" style="width:100%;" onclick="buyProperty(${p.id})">${formatManWon(p.price)}에 매입하기</button>`;
+        const dropNotice = count > 0 ? ` (매입 시 ${count + 1}명 분배 → 월 +${formatManWon(expectedRentIfIBuy)})` : "";
+        actionHtml = `
+          <button class="btn btn-primary" style="width:100%;" onclick="buyProperty(${p.id})">
+            ${formatManWon(p.price)}에 매입하기${dropNotice}
+          </button>
+        `;
       }
 
       return `
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
             <div style="font-weight:800; font-size:15px;">${p.name}</div>
-            <div style="font-size:12px; color:var(--primary); font-weight:700;">월세 +${formatManWon(p.monthly_rent)}</div>
+            <div style="font-size:11px; color:#64748b;">기본 총 월세 ${formatManWon(p.monthly_rent)}</div>
+          </div>
+          <div style="font-size:12px; margin-bottom:6px;">${rentStatusHtml}</div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:10px;">
+            👥 소유자 (${count}명): <b>${ownerNames}</b>
           </div>
           ${actionHtml}
         </div>
@@ -924,25 +952,34 @@
     }).join("");
   }
 
-  // 부동산 매입
+  // 부동산 매입 (중복 매입 지원)
   async function buyProperty(propId) {
     const prop = state.properties.find(p => p.id === propId);
-    if (!prop || prop.owner_id) return alert("이미 팔린 매물입니다.");
-    if (state.me.cash < prop.price) return alert("현금이 부족합니다! 조원에게 송금을 요청해보세요.");
+    if (!prop) return;
+
+    const owners = Array.isArray(prop.owners) ? [...prop.owners] : [];
+    if (owners.some(o => o.id === state.me.id)) {
+      return alert("이미 매입한 부동산입니다!");
+    }
+    if (state.me.cash < prop.price) {
+      return alert("현금이 부족합니다! 조원에게 송금을 요청해보세요.");
+    }
 
     state.me.cash -= prop.price;
-    prop.owner_id = state.me.id;
-    prop.owner_name = state.me.name;
+    owners.push({ id: state.me.id, name: state.me.name });
+    prop.owners = owners;
+
+    const newPerPersonRent = Math.floor(prop.monthly_rent / owners.length);
 
     if (isSupabaseMode) {
       await sb.from("game_players").update({ cash: state.me.cash }).eq("id", state.me.id);
-      await sb.from("game_properties").update({ owner_id: state.me.id, owner_name: state.me.name }).eq("id", propId);
+      await sb.from("game_properties").update({ owners }).eq("id", propId);
     }
-    alert(`🎉 '${prop.name}' 매입 완료! 다음 달부터 매월 ${formatManWon(prop.monthly_rent)}의 월세가 들어옵니다.`);
+
+    alert(`🎉 '${prop.name}' 매입 완료!\n현재 총 ${owners.length}명이 소유 중이며, 매월 ${formatManWon(newPerPersonRent)}의 월세가 지급됩니다.`);
     renderAll();
   }
 
-  // 복권 구매
   async function buyLottery() {
     const cost = 500000;
     if (state.me.cash < cost) return alert("현금이 부족합니다!");
@@ -964,7 +1001,6 @@
     renderAll();
   }
 
-  // 송금 대상 렌더링 및 실행
   function renderTransferTargets() {
     const select = document.getElementById("transferTarget");
     const others = state.players.filter(p => p.id !== state.me.id);
@@ -996,7 +1032,6 @@
     renderAll();
   }
 
-  // 뉴스 렌더링
   function renderNews() {
     const container = document.getElementById("newsList");
     container.innerHTML = state.news.map(n => {
@@ -1012,7 +1047,6 @@
     }).join("");
   }
 
-  // 익명 채팅 렌더링 및 전송
   function renderChat() {
     const box = document.getElementById("chatBox");
     box.innerHTML = state.chats.map(c => `
@@ -1048,7 +1082,6 @@
     }
   }
 
-  // 현장 미션 코드 인증
   async function redeemMission() {
     const code = document.getElementById("missionCodeInput").value.trim().toUpperCase();
     if (!code) return;
@@ -1069,16 +1102,20 @@
   }
 
   // ============================================================================
-  // [테스트 전용 시뮬레이터] 상단 테스트 헤더 버튼 동작 (단독 테스트용)
+  // [테스트 전용 시뮬레이터]
   // ============================================================================
   function simulateNextTurn() {
     if (!state.me) return alert("먼저 이름과 조를 입력해 접속해주세요!");
     state.turn += 1;
 
-    // 1. 부동산 월세 자동 지급
-    const myRent = state.properties
-      .filter(p => p.owner_id === state.me.id)
-      .reduce((sum, p) => sum + p.monthly_rent, 0);
+    // 1. 부동산 월세 정산 (소유자 수 1/N 분배 반영)
+    const myRent = state.properties.reduce((sum, p) => {
+      const { owners, currentPerPersonRent } = getPropertyStats(p);
+      if (owners.some(o => o.id === state.me.id)) {
+        return sum + currentPerPersonRent;
+      }
+      return sum;
+    }, 0);
     state.me.cash += myRent;
 
     // 2. 주식 자동 변동
@@ -1095,25 +1132,26 @@
       turn: state.turn,
       category: "ECONOMY",
       title: `[시황] ${formatTurnDate(state.turn)} 시장 개장 — ${randomStock.name} 주목`,
-      content: `이번 달 부동산 월세 ${formatManWon(myRent)}이 정산되었습니다.`
+      content: `이번 달 내 부동산 월세 ${formatManWon(myRent)}이 입금되었습니다.`
     });
 
     document.getElementById("newsBadge").style.display = "block";
     renderAll();
   }
 
-  function simulateGodsPlan() {
+  // 테스트용: 다른 플레이어가 부동산을 함께 사서 내 월세가 줄어드는 상황 시뮬레이션
+  function simulateCompetitorBuy() {
     if (!state.me) return alert("먼저 이름과 조를 입력해 접속해주세요!");
-    const bonus = 5000000;
-    state.me.cash += bonus;
-    state.breakingNews = "🚨 [하나님의 계획 #01] 풍년의 축복! 전 플레이어 +500만 원 지급!";
-    state.news.unshift({
-      turn: state.turn,
-      category: "GODS_PLAN",
-      title: "#01 풍년의 축복 발동!",
-      content: "누군가 전체 적용 카드를 뽑았습니다! 모든 플레이어 계좌에 500만 원이 즉시 입금되었습니다."
-    });
-    document.getElementById("newsBadge").style.display = "block";
+    const targetProp = state.properties.find(p => (p.owners || []).some(o => o.id === state.me.id)) || state.properties[0];
+    if (!targetProp.owners.some(o => o.id === "bot-1")) {
+      targetProp.owners.push({ id: "bot-1", name: "김영희(테스트)" });
+    } else if (!targetProp.owners.some(o => o.id === "bot-2")) {
+      targetProp.owners.push({ id: "bot-2", name: "박민수(테스트)" });
+    } else {
+      return alert("테스트 경쟁자들이 이미 모두 매입했습니다!");
+    }
+    const { count, currentPerPersonRent } = getPropertyStats(targetProp);
+    alert(`📢 테스트 알림: 다른 참가자가 '${targetProp.name}'을 추가로 매입했습니다!\n총 ${count}명 공유 → 1인당 월세가 ${formatManWon(currentPerPersonRent)}로 줄어들었습니다.`);
     renderAll();
   }
 </script>
