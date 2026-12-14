@@ -1,27 +1,1062 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <title>SHIFT 찬양팀</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>수련회 경제 게임 - 스마트폰 런처 (TEST)</title>
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    html, body {
+    :root {
+      --bg-dark: #0f172a;
+      --phone-bg: #f8fafc;
+      --primary: #2563eb;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
-    iframe {
+
+    body {
+      background-color: var(--bg-dark);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* 스마트폰 프레임 */
+    .phone-frame {
       width: 100%;
-      height: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 860px;
+      background: var(--phone-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (min-width: 450px) {
+      .phone-frame {
+        height: 92vh;
+        border-radius: 32px;
+        border: 6px solid #334155;
+      }
+    }
+
+    /* 1. 상단 테스트 배지 + 상태바 */
+    .test-banner {
+      background: #fef08a;
+      color: #854d0e;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #fde047;
+    }
+
+    .test-banner button {
+      background: #854d0e;
+      color: #fff;
       border: none;
-      display: block;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      margin-left: 4px;
+    }
+
+    .status-bar {
+      background: #1e293b;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .status-user {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-date {
+      background: #334155;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+
+    .status-cash {
+      font-weight: 800;
+      color: #4ade80;
+      font-size: 14px;
+    }
+
+    /* 긴급 속보 티커 */
+    .breaking-news {
+      background: var(--danger);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      animation: pulseBg 2s infinite;
+    }
+
+    @keyframes pulseBg {
+      0%, 100% { background-color: #dc2626; }
+      50% { background-color: #b91c1c; }
+    }
+
+    /* 2. 메인 콘텐츠 영역 */
+    .screen-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      position: relative;
+    }
+
+    /* 홈 런처 (월페이퍼 & 앱 그리드) */
+    .home-screen {
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 100%);
+      min-height: 100%;
+      border-radius: 20px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .asset-summary-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+    }
+
+    .asset-summary-card .label {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .asset-summary-card .total {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 4px 0 8px;
+    }
+
+    .asset-breakdown {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-sub);
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px 12px;
+      margin-bottom: auto;
+    }
+
+    .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .app-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 28px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+      transition: transform 0.12s;
+    }
+
+    .app-item:active .app-icon {
+      transform: scale(0.92);
+    }
+
+    .app-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -2px;
+      right: 14px;
+      width: 12px;
+      height: 12px;
+      background: var(--danger);
+      border-radius: 50%;
+      border: 2px solid #fff;
+    }
+
+    /* 개별 앱 화면 공통 */
+    .app-view {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .app-view.active {
+      display: flex;
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    .app-header h2 {
+      font-size: 18px;
+      color: var(--text-main);
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e2e8f0;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #f1f5f9; color: var(--text-main); }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* 주식/부동산 아이템 */
+    .stock-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tag-up { color: #dc2626; font-weight: 700; font-size: 12px; }
+    .tag-down { color: #2563eb; font-weight: 700; font-size: 12px; }
+    .tag-neutral { color: #64748b; font-weight: 700; font-size: 12px; }
+
+    /* 채팅 UI */
+    .chat-box {
+      height: 360px;
+      overflow-y: auto;
+      background: #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-msg {
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      max-width: 82%;
+      font-size: 13px;
+      align-self: flex-start;
+    }
+
+    .chat-msg.mine {
+      background: #fef08a;
+      align-self: flex-end;
+    }
+
+    .chat-nick {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+
+    /* 3. 하단 내비게이션 바 */
+    .nav-bar {
+      background: #fff;
+      border-top: 1px solid #e2e8f0;
+      height: 54px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      padding: 10px 28px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .nav-btn:active {
+      background: #f1f5f9;
+    }
+
+    /* 로그인 모달 */
+    .login-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      z-index: 50;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: #fff;
+      width: 100%;
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbwGcd0ZCNVTPjS-9ugT7m7rd2zQOJa3tSu5ffbwWhHgUSIEG6FiIlwl5JgaHMgTmKzc/exec" allowfullscreen></iframe>
+
+<div class="phone-frame">
+  <!-- 테스트 버전 표시 헤더 -->
+  <div class="test-banner">
+    <span>🛠️ TEST VERSION v0.1 (참가자용)</span>
+    <div>
+      <button onclick="simulateNextTurn()">+1개월 테스트</button>
+      <button onclick="simulateGodsPlan()">속보 테스트</button>
+    </div>
+  </div>
+
+  <!-- 상단 상태바 -->
+  <div class="status-bar">
+    <div class="status-user">
+      <span id="uiUserName">미접속</span>
+      <span style="font-size:11px; color:#94a3b8;" id="uiUserTeam"></span>
+    </div>
+    <div class="status-date" id="uiDate">1년 1월</div>
+    <div class="status-cash" id="uiCash">1,000만 원</div>
+  </div>
+
+  <!-- 긴급 속보 배너 -->
+  <div class="breaking-news" id="uiBreakingBanner" onclick="openApp('news')">
+    <span>🚨</span>
+    <span id="uiBreakingText">수련회 경제 게임에 오신 것을 환영합니다!</span>
+  </div>
+
+  <!-- 메인 화면 영역 -->
+  <div class="screen-body">
+    <!-- 0. 홈 런처 화면 -->
+    <div id="app-home" class="home-screen">
+      <div class="asset-summary-card">
+        <div class="label">나의 추정 총자산 (현금 + 주식 + 부동산)</div>
+        <div class="total" id="uiTotalAsset">1,000만 원</div>
+        <div class="asset-breakdown">
+          <span>현금: <b id="uiSubCash">1,000만</b></span>
+          <span>주식: <b id="uiSubStock">0만</b></span>
+          <span>부동산: <b id="uiSubProp">0만</b></span>
+        </div>
+      </div>
+
+      <div class="app-grid">
+        <div class="app-item" onclick="openApp('stock')">
+          <div class="app-icon" style="background:#fee2e2;">📈</div>
+          <span class="app-label">주식</span>
+        </div>
+        <div class="app-item" onclick="openApp('property')">
+          <div class="app-icon" style="background:#dbeafe;">🏢</div>
+          <span class="app-label">부동산</span>
+        </div>
+        <div class="app-item" onclick="openApp('lottery')">
+          <div class="app-icon" style="background:#fef3c7;">🎟️</div>
+          <span class="app-label">복권</span>
+        </div>
+        <div class="app-item" onclick="openApp('transfer')">
+          <div class="app-icon" style="background:#dcfce7;">💸</div>
+          <span class="app-label">송금</span>
+        </div>
+        <div class="app-item" onclick="openApp('news')">
+          <div class="badge-dot" id="newsBadge"></div>
+          <div class="app-icon" style="background:#f3e8ff;">📰</div>
+          <span class="app-label">뉴스</span>
+        </div>
+        <div class="app-item" onclick="openApp('chat')">
+          <div class="app-icon" style="background:#ffedd5;">💬</div>
+          <span class="app-label">익명채팅</span>
+        </div>
+        <div class="app-item" onclick="openApp('mission')">
+          <div class="app-icon" style="background:#e0e7ff;">💼</div>
+          <span class="app-label">현장미션</span>
+        </div>
+      </div>
+
+      <div style="text-align:center; font-size:11px; color:#64748b; margin-top:16px;">
+        익명 닉네임: <b id="uiAnonNick">-</b> | 전체 60개월(5년) 중 <b id="uiTurnCount">1</b>턴째
+      </div>
+    </div>
+
+    <!-- 1. 주식 앱 -->
+    <div id="app-stock" class="app-view">
+      <div class="app-header">
+        <h2>📈 수련회 증권거래소</h2>
+        <span style="font-size:12px; color:var(--text-sub);">매달 자동 변동</span>
+      </div>
+      <div id="stockList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <!-- 2. 부동산 앱 -->
+    <div id="app-property" class="app-view">
+      <div class="app-header">
+        <h2>🏢 수련회 부동산</h2>
+        <span style="font-size:12px; color:var(--text-sub);">매달 월세 자동 입금</span>
+      </div>
+      <div id="propertyList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <!-- 3. 복권 앱 -->
+    <div id="app-lottery" class="app-view">
+      <div class="app-header">
+        <h2>🎟️ 즉석 행운 복권</h2>
+        <span style="font-size:12px; color:var(--text-sub);">1회 50만 원</span>
+      </div>
+      <div class="card" style="text-align:center; padding:24px 16px;">
+        <p style="font-size:14px; color:var(--text-sub); margin-bottom:12px;">
+          소액으로 일확천금에 도전하세요!<br/>(1등 2,000만 원 / 2등 300만 원 / 3등 100만 원)
+        </p>
+        <button class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;" onclick="buyLottery()">
+          🎫 50만 원으로 복권 긁기
+        </button>
+        <div id="lotteryResult" style="margin-top:16px; font-size:16px; font-weight:800; min-height:24px;"></div>
+      </div>
+    </div>
+
+    <!-- 4. 송금 앱 -->
+    <div id="app-transfer" class="app-view">
+      <div class="app-header">
+        <h2>💸 간편 송금 (조별 자금 합치기)</h2>
+      </div>
+      <div class="card">
+        <label style="font-size:12px; font-weight:700;">받는 사람 선택</label>
+        <select id="transferTarget"></select>
+        <label style="font-size:12px; font-weight:700; display:block; margin-top:12px;">보낼 금액 (만 원 단위)</label>
+        <input type="number" id="transferAmount" placeholder="예: 200 (200만 원)" min="1" />
+        <button class="btn btn-success" style="width:100%; margin-top:14px; padding:12px;" onclick="sendMoney()">
+          송금하기
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. 뉴스 앱 -->
+    <div id="app-news" class="app-view">
+      <div class="app-header">
+        <h2>📰 경제 뉴스 & 하나님의 계획</h2>
+      </div>
+      <div id="newsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <!-- 6. 익명 채팅 앱 -->
+    <div id="app-chat" class="app-view">
+      <div class="app-header">
+        <h2>💬 익명 광장</h2>
+        <span style="font-size:11px; color:var(--primary); font-weight:700;" id="chatMyNickBadge"></span>
+      </div>
+      <div class="chat-box" id="chatBox"></div>
+      <div style="display:flex; gap:6px; margin-top:4px;">
+        <input type="text" id="chatInput" placeholder="익명으로 정보 공유 또는 심리전..." style="margin-top:0;" onkeypress="if(event.key==='Enter') sendChat()" />
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="sendChat()">전송</button>
+      </div>
+    </div>
+
+    <!-- 7. 현장 미션 앱 -->
+    <div id="app-mission" class="app-view">
+      <div class="app-header">
+        <h2>💼 현장 미션 인증</h2>
+      </div>
+      <div class="card">
+        <p style="font-size:13px; color:var(--text-sub); line-height:1.5; margin-bottom:12px;">
+          현장 스태프에게 미니게임 미션을 성공하고 받은 <b>비밀 코드</b>를 입력하면 시드머니가 즉시 지급됩니다!
+        </p>
+        <input type="text" id="missionCodeInput" placeholder="인증 코드 입력 (테스트 코드: GRACE77)" />
+        <button class="btn btn-primary" style="width:100%; margin-top:10px; padding:12px;" onclick="redeemMission()">
+          코드 확인 및 보상 받기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 하단 내비게이션 바 -->
+  <div class="nav-bar">
+    <button class="nav-btn" onclick="goBack()">◀ 뒤로가기</button>
+    <button class="nav-btn" onclick="goHome()">● 홈</button>
+  </div>
+
+  <!-- 초기 접속 로그인 모달 -->
+  <div class="login-overlay" id="loginModal">
+    <div class="login-card">
+      <div style="display:inline-block; background:#fef08a; color:#854d0e; font-size:11px; font-weight:800; padding:3px 8px; border-radius:6px; margin-bottom:8px;">
+        TEST VERSION v0.1
+      </div>
+      <h2 style="font-size:20px; margin-bottom:6px;">수련회 경제 게임 접속</h2>
+      <p style="font-size:13px; color:var(--text-sub); margin-bottom:16px;">이름과 소속 조를 입력하면 전용 스마트폰이 열립니다.</p>
+      <input type="text" id="loginName" placeholder="본인 이름 (예: 김철수)" />
+      <input type="text" id="loginTeam" placeholder="소속 조 (예: 1조)" style="margin-top:8px;" />
+      <button class="btn btn-primary" style="width:100%; margin-top:16px; padding:14px; font-size:15px;" onclick="joinGame()">
+        스마트폰 켜기
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================================
+  // [설정 영역] Supabase URL과 Anon Key를 넣으면 실제 DB와 연동됩니다.
+  // 비워두면 GitHub Pages에서 단독 테스트 가능한 로컬 모드로 자동 실행됩니다.
+  // ============================================================================
+  const SUPABASE_URL = ""; 
+  const SUPABASE_ANON_KEY = "";
+
+  const isSupabaseMode = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+  const sb = isSupabaseMode ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+  // 익명 닉네임 생성용 단어
+  const ADJECTIVES = ["은혜받은", "지혜로운", "배고픈", "기도하는", "열정적인", "눈치빠른", "행복한", "수상한"];
+  const ANIMALS = ["다람쥐", "붕어빵", "알파카", "펭귄", "고양이", "쿼카", "호랑이", "거북이"];
+
+  // 앱 상태 관리
+  let navHistory = ["home"];
+  let usedMissions = new Set();
+  let state = {
+    turn: 1,
+    breakingNews: "수련회 경제 게임 테스트 모드입니다. 상단 버튼으로 턴을 넘겨보세요!",
+    me: null,
+    players: [],
+    stocks: [
+      { ticker: "MNA", name: "만나급식 푸드", risk_level: "안정형", current_price: 100000, prev_price: 100000, status: "ACTIVE" },
+      { ticker: "NOA", name: "노아방주 운수", risk_level: "안정형", current_price: 150000, prev_price: 150000, status: "ACTIVE" },
+      { ticker: "EDN", name: "에덴 매점홀딩스", risk_level: "중위험", current_price: 200000, prev_price: 200000, status: "ACTIVE" },
+      { ticker: "DVT", name: "다윗 음향엔터", risk_level: "중위험", current_price: 250000, prev_price: 250000, status: "ACTIVE" },
+      { ticker: "JON", name: "요나 기상청", risk_level: "고위험", current_price: 300000, prev_price: 300000, status: "ACTIVE" },
+      { ticker: "BBL", name: "바벨탑 건설", risk_level: "고위험", current_price: 500000, prev_price: 500000, status: "ACTIVE" }
+    ],
+    properties: [
+      { id: 1, name: "수련회장 간이 매점", price: 8000000, monthly_rent: 400000, owner_id: null, owner_name: null },
+      { id: 2, name: "야외 바비큐장", price: 15000000, monthly_rent: 800000, owner_id: null, owner_name: null },
+      { id: 3, name: "은혜관 소예배실", price: 25000000, monthly_rent: 1400000, owner_id: null, owner_name: null },
+      { id: 4, name: "소망동 단체 숙소", price: 40000000, monthly_rent: 2300000, owner_id: null, owner_name: null },
+      { id: 5, name: "비전센터 식당동", price: 65000000, monthly_rent: 3900000, owner_id: null, owner_name: null },
+      { id: 6, name: "수련회관 대성전", price: 100000000, monthly_rent: 6500000, owner_id: null, owner_name: null }
+    ],
+    news: [
+      { turn: 1, category: "ECONOMY", title: "[개장] 수련회 증권거래소 및 부동산 시장 오픈", content: "5년(60개월) 동안 자산을 불려 최고의 부자가 되어보세요!" }
+    ],
+    chats: [
+      { real_name: "시스템", anon_nickname: "안내봇", message: "익명 광장에 오신 것을 환영합니다! 자유롭게 정보를 나누세요.", isMine: false }
+    ]
+  };
+
+  // 금액 포맷팅 (원 -> 만 원)
+  function formatManWon(won) {
+    const man = Math.floor(won / 10000);
+    return man.toLocaleString() + "만 원";
+  }
+
+  // 턴 -> 연·월 변환 (1 -> 1년 1월)
+  function formatTurnDate(turn) {
+    const year = Math.floor((turn - 1) / 12) + 1;
+    const month = ((turn - 1) % 12) + 1;
+    return `${year}년 ${month}월`;
+  }
+
+  // 게임 접속
+  async function joinGame() {
+    const name = document.getElementById("loginName").value.trim();
+    const team = document.getElementById("loginTeam").value.trim() || "1조";
+    if (!name) return alert("이름을 입력해주세요!");
+
+    const anonNick = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)] + " " +
+                     ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+
+    if (isSupabaseMode) {
+      // 기존 플레이어 확인 또는 신규 생성
+      const { data: existing } = await sb.from("game_players").select("*").eq("name", name).maybeSingle();
+      if (existing) {
+        state.me = existing;
+      } else {
+        const { data: created, error } = await sb.from("game_players")
+          .insert({ name, team_name: team, anon_nickname: anonNick, cash: 10000000, portfolio: {} })
+          .select().single();
+        if (error) return alert("DB 접속 오류: " + error.message);
+        state.me = created;
+      }
+      await syncFromSupabase();
+      subscribeRealtime();
+    } else {
+      // 로컬 테스트 모드
+      state.me = {
+        id: "local-me",
+        name,
+        team_name: team,
+        anon_nickname: anonNick,
+        cash: 10000000,
+        portfolio: {}
+      };
+      state.players = [
+        state.me,
+        { id: "bot-1", name: "김영희(테스트조원)", team_name: team, anon_nickname: "기도하는 쿼카", cash: 10000000, portfolio: {} },
+        { id: "bot-2", name: "박민수(테스트타조)", team_name: "2조", anon_nickname: "수상한 호랑이", cash: 10000000, portfolio: {} }
+      ];
+    }
+
+    document.getElementById("loginModal").style.display = "none";
+    renderAll();
+  }
+
+  // Supabase 데이터 동기화
+  async function syncFromSupabase() {
+    if (!isSupabaseMode) return;
+    const [stRes, plRes, skRes, prRes, nwRes, chRes] = await Promise.all([
+      sb.from("game_state").select("*").eq("id", 1).single(),
+      sb.from("game_players").select("*"),
+      sb.from("game_stocks").select("*").order("ticker"),
+      sb.from("game_properties").select("*").order("id"),
+      sb.from("game_news").select("*").order("id", { ascending: false }).limit(20),
+      sb.from("game_chat").select("*").order("id", { ascending: true }).limit(50)
+    ]);
+
+    if (stRes.data) {
+      state.turn = stRes.data.current_turn;
+      state.breakingNews = stRes.data.breaking_news;
+    }
+    if (plRes.data) {
+      state.players = plRes.data;
+      const updatedMe = plRes.data.find(p => p.id === state.me.id);
+      if (updatedMe) state.me = updatedMe;
+    }
+    if (skRes.data) state.stocks = skRes.data;
+    if (prRes.data) state.properties = prRes.data;
+    if (nwRes.data) state.news = nwRes.data;
+    if (chRes.data) {
+      state.chats = chRes.data.map(c => ({ ...c, isMine: c.player_id === state.me.id }));
+    }
+    renderAll();
+  }
+
+  // 실시간 구독
+  function subscribeRealtime() {
+    sb.channel("game-all")
+      .on("postgres_changes", { event: "*", schema: "public" }, () => {
+        syncFromSupabase();
+      })
+      .subscribe();
+  }
+
+  // 화면 내비게이션 (홈 / 뒤로가기)
+  function openApp(appName) {
+    if (navHistory[navHistory.length - 1] !== appName) {
+      navHistory.push(appName);
+    }
+    if (appName === "news") {
+      document.getElementById("newsBadge").style.display = "none";
+    }
+    updateVisibleScreen();
+  }
+
+  function goBack() {
+    if (navHistory.length > 1) {
+      navHistory.pop();
+      updateVisibleScreen();
+    }
+  }
+
+  function goHome() {
+    navHistory = ["home"];
+    updateVisibleScreen();
+  }
+
+  function updateVisibleScreen() {
+    const current = navHistory[navHistory.length - 1];
+    document.getElementById("app-home").style.display = current === "home" ? "flex" : "none";
+    document.querySelectorAll(".app-view").forEach(el => el.classList.remove("active"));
+    if (current !== "home") {
+      const target = document.getElementById("app-" + current);
+      if (target) target.classList.add("active");
+    }
+  }
+
+  // 전체 UI 렌더링
+  function renderAll() {
+    if (!state.me) return;
+
+    // 주식/부동산 평가액 계산
+    let stockVal = 0;
+    for (const [ticker, qty] of Object.entries(state.me.portfolio || {})) {
+      const st = state.stocks.find(s => s.ticker === ticker && s.status !== "DELISTED");
+      if (st) stockVal += st.current_price * qty;
+    }
+    const propVal = state.properties
+      .filter(p => p.owner_id === state.me.id)
+      .reduce((sum, p) => sum + p.price, 0);
+
+    const totalAsset = state.me.cash + stockVal + propVal;
+
+    // 상단 상태바 & 홈 요약
+    document.getElementById("uiUserName").textContent = state.me.name;
+    document.getElementById("uiUserTeam").textContent = `(${state.me.team_name})`;
+    document.getElementById("uiDate").textContent = formatTurnDate(state.turn);
+    document.getElementById("uiCash").textContent = formatManWon(state.me.cash);
+    document.getElementById("uiBreakingText").textContent = state.breakingNews;
+
+    document.getElementById("uiTotalAsset").textContent = formatManWon(totalAsset);
+    document.getElementById("uiSubCash").textContent = Math.floor(state.me.cash / 10000).toLocaleString() + "만";
+    document.getElementById("uiSubStock").textContent = Math.floor(stockVal / 10000).toLocaleString() + "만";
+    document.getElementById("uiSubProp").textContent = Math.floor(propVal / 10000).toLocaleString() + "만";
+    document.getElementById("uiAnonNick").textContent = state.me.anon_nickname;
+    document.getElementById("uiTurnCount").textContent = state.turn;
+    document.getElementById("chatMyNickBadge").textContent = "내 닉네임: " + state.me.anon_nickname;
+
+    renderStocks();
+    renderProperties();
+    renderTransferTargets();
+    renderNews();
+    renderChat();
+  }
+
+  // 주식 화면 렌더링
+  function renderStocks() {
+    const container = document.getElementById("stockList");
+    container.innerHTML = state.stocks
+      .filter(s => s.status !== "DELISTED")
+      .map(s => {
+        const diff = s.current_price - s.prev_price;
+        const rate = s.prev_price > 0 ? ((diff / s.prev_price) * 100).toFixed(1) : "0.0";
+        const tagClass = diff > 0 ? "tag-up" : diff < 0 ? "tag-down" : "tag-neutral";
+        const sign = diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "- ";
+        const myQty = (state.me.portfolio && state.me.portfolio[s.ticker]) || 0;
+        const warnBadge = s.status === "WARNING" ? `<span style="background:#ef4444;color:#fff;font-size:10px;padding:2px 5px;border-radius:4px;margin-left:4px;">상폐예고</span>` : "";
+
+        return `
+          <div class="card">
+            <div class="stock-row">
+              <div>
+                <div style="font-weight:800; font-size:15px;">${s.name} <span style="font-size:11px; color:#64748b;">(${s.risk_level})</span>${warnBadge}</div>
+                <div style="font-size:12px; color:#64748b; margin-top:2px;">보유: <b>${myQty}주</b></div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800; font-size:15px;">${formatManWon(s.current_price)}</div>
+                <div class="${tagClass}">${sign}${rate}%</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn btn-danger" style="flex:1;" onclick="tradeStock('${s.ticker}', 1)">1주 매수</button>
+              <button class="btn btn-primary" style="flex:1;" onclick="tradeStock('${s.ticker}', -1)">1주 매도</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+  }
+
+  // 주식 매수/매도
+  async function tradeStock(ticker, delta) {
+    const stock = state.stocks.find(s => s.ticker === ticker);
+    if (!stock) return;
+    const portfolio = { ...(state.me.portfolio || {}) };
+    const currentQty = portfolio[ticker] || 0;
+
+    if (delta > 0) {
+      if (state.me.cash < stock.current_price) return alert("현금이 부족합니다!");
+      state.me.cash -= stock.current_price;
+      portfolio[ticker] = currentQty + 1;
+    } else {
+      if (currentQty <= 0) return alert("보유한 주식이 없습니다!");
+      state.me.cash += stock.current_price;
+      portfolio[ticker] = currentQty - 1;
+    }
+    state.me.portfolio = portfolio;
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash, portfolio }).eq("id", state.me.id);
+    }
+    renderAll();
+  }
+
+  // 부동산 렌더링
+  function renderProperties() {
+    const container = document.getElementById("propertyList");
+    container.innerHTML = state.properties.map(p => {
+      const isMine = p.owner_id === state.me.id;
+      const isOwned = Boolean(p.owner_id);
+      let actionHtml = "";
+      if (isMine) {
+        actionHtml = `<span style="color:var(--success); font-weight:800; font-size:13px;">✅ 내 소유 (매달 월세 수령 중)</span>`;
+      } else if (isOwned) {
+        actionHtml = `<span style="color:var(--text-sub); font-size:12px;">소유자: <b>${p.owner_name}</b></span>`;
+      } else {
+        actionHtml = `<button class="btn btn-primary" style="width:100%;" onclick="buyProperty(${p.id})">${formatManWon(p.price)}에 매입하기</button>`;
+      }
+
+      return `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-weight:800; font-size:15px;">${p.name}</div>
+            <div style="font-size:12px; color:var(--primary); font-weight:700;">월세 +${formatManWon(p.monthly_rent)}</div>
+          </div>
+          ${actionHtml}
+        </div>
+      `;
+    }).join("");
+  }
+
+  // 부동산 매입
+  async function buyProperty(propId) {
+    const prop = state.properties.find(p => p.id === propId);
+    if (!prop || prop.owner_id) return alert("이미 팔린 매물입니다.");
+    if (state.me.cash < prop.price) return alert("현금이 부족합니다! 조원에게 송금을 요청해보세요.");
+
+    state.me.cash -= prop.price;
+    prop.owner_id = state.me.id;
+    prop.owner_name = state.me.name;
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash }).eq("id", state.me.id);
+      await sb.from("game_properties").update({ owner_id: state.me.id, owner_name: state.me.name }).eq("id", propId);
+    }
+    alert(`🎉 '${prop.name}' 매입 완료! 다음 달부터 매월 ${formatManWon(prop.monthly_rent)}의 월세가 들어옵니다.`);
+    renderAll();
+  }
+
+  // 복권 구매
+  async function buyLottery() {
+    const cost = 500000;
+    if (state.me.cash < cost) return alert("현금이 부족합니다!");
+    state.me.cash -= cost;
+
+    const r = Math.random() * 100;
+    let prize = 0;
+    let msg = "💨 꽝! 다음 기회에...";
+    if (r < 2) { prize = 20000000; msg = "🎊 1등 당첨! +2,000만 원 획득!!"; }
+    else if (r < 12) { prize = 3000000; msg = "🎉 2등 당첨! +300만 원 획득!"; }
+    else if (r < 35) { prize = 1000000; msg = "✨ 3등 당첨! +100만 원 획득!"; }
+
+    state.me.cash += prize;
+    document.getElementById("lotteryResult").textContent = msg;
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash }).eq("id", state.me.id);
+    }
+    renderAll();
+  }
+
+  // 송금 대상 렌더링 및 실행
+  function renderTransferTargets() {
+    const select = document.getElementById("transferTarget");
+    const others = state.players.filter(p => p.id !== state.me.id);
+    select.innerHTML = others.length
+      ? others.map(p => `<option value="${p.id}">[${p.team_name}] ${p.name}</option>`).join("")
+      : `<option value="">접속한 다른 플레이어가 없습니다</option>`;
+  }
+
+  async function sendMoney() {
+    const targetId = document.getElementById("transferTarget").value;
+    const manAmount = parseInt(document.getElementById("transferAmount").value, 10);
+    if (!targetId || isNaN(manAmount) || manAmount <= 0) return alert("받는 사람과 금액을 정확히 입력하세요.");
+
+    const wonAmount = manAmount * 10000;
+    if (state.me.cash < wonAmount) return alert("보유 현금이 부족합니다!");
+
+    const target = state.players.find(p => p.id === targetId);
+    if (!target) return;
+
+    state.me.cash -= wonAmount;
+    target.cash += wonAmount;
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash }).eq("id", state.me.id);
+      await sb.from("game_players").update({ cash: target.cash }).eq("id", target.id);
+    }
+    document.getElementById("transferAmount").value = "";
+    alert(`💸 ${target.name}님에게 ${manAmount.toLocaleString()}만 원을 송금했습니다.`);
+    renderAll();
+  }
+
+  // 뉴스 렌더링
+  function renderNews() {
+    const container = document.getElementById("newsList");
+    container.innerHTML = state.news.map(n => {
+      const isGodsPlan = n.category === "GODS_PLAN";
+      const borderStyle = isGodsPlan ? "border-left: 4px solid #f59e0b; background: #fffbeb;" : "";
+      return `
+        <div class="card" style="${borderStyle}">
+          <div style="font-size:11px; color:var(--text-sub); margin-bottom:4px;">${formatTurnDate(n.turn)} · ${isGodsPlan ? "✨ 하나님의 계획" : "경제 뉴스"}</div>
+          <div style="font-weight:800; font-size:14px; margin-bottom:4px;">${n.title}</div>
+          <div style="font-size:13px; color:#334155; line-height:1.4;">${n.content}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // 익명 채팅 렌더링 및 전송
+  function renderChat() {
+    const box = document.getElementById("chatBox");
+    box.innerHTML = state.chats.map(c => `
+      <div class="chat-msg ${c.isMine ? "mine" : ""}">
+        <div class="chat-nick">${c.anon_nickname}</div>
+        <div>${c.message}</div>
+      </div>
+    `).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChat() {
+    const input = document.getElementById("chatInput");
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = "";
+
+    if (isSupabaseMode) {
+      await sb.from("game_chat").insert({
+        player_id: state.me.id,
+        real_name: state.me.name,
+        anon_nickname: state.me.anon_nickname,
+        message: msg
+      });
+    } else {
+      state.chats.push({
+        real_name: state.me.name,
+        anon_nickname: state.me.anon_nickname,
+        message: msg,
+        isMine: true
+      });
+      renderChat();
+    }
+  }
+
+  // 현장 미션 코드 인증
+  async function redeemMission() {
+    const code = document.getElementById("missionCodeInput").value.trim().toUpperCase();
+    if (!code) return;
+    if (usedMissions.has(code)) return alert("이미 사용한 인증 코드입니다!");
+
+    const REWARDS = { "GRACE77": 3000000, "AMEN100": 5000000 };
+    if (!REWARDS[code]) return alert("유효하지 않은 코드입니다. (테스트 코드: GRACE77)");
+
+    usedMissions.add(code);
+    state.me.cash += REWARDS[code];
+    document.getElementById("missionCodeInput").value = "";
+
+    if (isSupabaseMode) {
+      await sb.from("game_players").update({ cash: state.me.cash }).eq("id", state.me.id);
+    }
+    alert(`🎉 미션 인증 성공! ${formatManWon(REWARDS[code])}이 입금되었습니다.`);
+    renderAll();
+  }
+
+  // ============================================================================
+  // [테스트 전용 시뮬레이터] 상단 테스트 헤더 버튼 동작 (단독 테스트용)
+  // ============================================================================
+  function simulateNextTurn() {
+    if (!state.me) return alert("먼저 이름과 조를 입력해 접속해주세요!");
+    state.turn += 1;
+
+    // 1. 부동산 월세 자동 지급
+    const myRent = state.properties
+      .filter(p => p.owner_id === state.me.id)
+      .reduce((sum, p) => sum + p.monthly_rent, 0);
+    state.me.cash += myRent;
+
+    // 2. 주식 자동 변동
+    state.stocks.forEach(s => {
+      s.prev_price = s.current_price;
+      const range = s.risk_level === "안정형" ? 0.08 : s.risk_level === "중위험" ? 0.18 : 0.35;
+      const change = 1 + (Math.random() * range * 2 - range);
+      s.current_price = Math.max(10000, Math.round((s.current_price * change) / 1000) * 1000);
+    });
+
+    // 3. 자동 뉴스 추가
+    const randomStock = state.stocks[Math.floor(Math.random() * state.stocks.length)];
+    state.news.unshift({
+      turn: state.turn,
+      category: "ECONOMY",
+      title: `[시황] ${formatTurnDate(state.turn)} 시장 개장 — ${randomStock.name} 주목`,
+      content: `이번 달 부동산 월세 ${formatManWon(myRent)}이 정산되었습니다.`
+    });
+
+    document.getElementById("newsBadge").style.display = "block";
+    renderAll();
+  }
+
+  function simulateGodsPlan() {
+    if (!state.me) return alert("먼저 이름과 조를 입력해 접속해주세요!");
+    const bonus = 5000000;
+    state.me.cash += bonus;
+    state.breakingNews = "🚨 [하나님의 계획 #01] 풍년의 축복! 전 플레이어 +500만 원 지급!";
+    state.news.unshift({
+      turn: state.turn,
+      category: "GODS_PLAN",
+      title: "#01 풍년의 축복 발동!",
+      content: "누군가 전체 적용 카드를 뽑았습니다! 모든 플레이어 계좌에 500만 원이 즉시 입금되었습니다."
+    });
+    document.getElementById("newsBadge").style.display = "block";
+    renderAll();
+  }
+</script>
 </body>
 </html>
