@@ -742,23 +742,31 @@
     }
   }
 
-  // 전체 UI 렌더링
+  // 보유 주식 정보 안전 추출 헬퍼 (기존 숫자 형식과 호환)
+  function getHolding(portfolio, ticker) {
+    const item = (portfolio || {})[ticker];
+    if (!item) return { qty: 0, cost: 0 };
+    if (typeof item === "number") return { qty: item, cost: 0 };
+    return { qty: item.qty || 0, cost: item.cost || 0 };
+  }
+
+  // 전체 UI 렌더링 (주식 평가액 계산 부분 반영)
   function renderAll() {
     if (!state.me) return;
 
-    // 주식/부동산 평가액 계산
     let stockVal = 0;
-    for (const [ticker, qty] of Object.entries(state.me.portfolio || {})) {
+    for (const ticker of Object.keys(state.me.portfolio || {})) {
+      const { qty } = getHolding(state.me.portfolio, ticker);
       const st = state.stocks.find(s => s.ticker === ticker && s.status !== "DELISTED");
-      if (st) stockVal += st.current_price * qty;
+      if (st && qty > 0) stockVal += st.current_price * qty;
     }
+
     const propVal = state.properties
       .filter(p => p.owner_id === state.me.id)
       .reduce((sum, p) => sum + p.price, 0);
 
     const totalAsset = state.me.cash + stockVal + propVal;
 
-    // 상단 상태바 & 홈 요약
     document.getElementById("uiUserName").textContent = state.me.name;
     document.getElementById("uiUserTeam").textContent = `(${state.me.team_name})`;
     document.getElementById("uiDate").textContent = formatTurnDate(state.turn);
@@ -780,7 +788,7 @@
     renderChat();
   }
 
-  // 주식 화면 렌더링
+  // 주식 화면 렌더링 (평단가 vs 현재가, 총 예상 수익 표시)
   function renderStocks() {
     const container = document.getElementById("stockList");
     container.innerHTML = state.stocks
@@ -790,21 +798,55 @@
         const rate = s.prev_price > 0 ? ((diff / s.prev_price) * 100).toFixed(1) : "0.0";
         const tagClass = diff > 0 ? "tag-up" : diff < 0 ? "tag-down" : "tag-neutral";
         const sign = diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "- ";
-        const myQty = (state.me.portfolio && state.me.portfolio[s.ticker]) || 0;
-        const warnBadge = s.status === "WARNING" ? `<span style="background:#ef4444;color:#fff;font-size:10px;padding:2px 5px;border-radius:4px;margin-left:4px;">상폐예고</span>` : "";
+        const warnBadge = s.status === "WARNING"
+          ? `<span style="background:#ef4444;color:#fff;font-size:10px;padding:2px 5px;border-radius:4px;margin-left:4px;">상폐예고</span>`
+          : "";
+
+        // 내 보유 현황 및 예상 수익 계산
+        const { qty, cost } = getHolding(state.me.portfolio, s.ticker);
+        let profitBoxHtml = "";
+
+        if (qty > 0) {
+          const avgPrice = Math.round(cost / qty);
+          const evalTotal = s.current_price * qty;
+          const profit = evalTotal - cost;
+          const profitRate = cost > 0 ? ((profit / cost) * 100).toFixed(1) : "0.0";
+          const profitColor = profit > 0 ? "#dc2626" : profit < 0 ? "#2563eb" : "#475569";
+          const profitSign = profit > 0 ? "+" : "";
+
+          profitBoxHtml = `
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; margin-top:10px; font-size:12px;">
+              <div style="display:flex; justify-content:space-between; color:#64748b; margin-bottom:4px;">
+                <span>평균 매수가: <b>${formatManWon(avgPrice)}</b></span>
+                <span>현재가: <b>${formatManWon(s.current_price)}</b></span>
+              </div>
+              <div style="display:flex; justify-content:space-between; color:#64748b; margin-bottom:6px;">
+                <span>총 매수원금: ${formatManWon(cost)}</span>
+                <span>평가금액: ${formatManWon(evalTotal)}</span>
+              </div>
+              <div style="border-top:1px dashed #cbd5e1; padding-top:6px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#1e293b;">전량 매도 시 예상 수익</span>
+                <span style="font-weight:800; font-size:14px; color:${profitColor};">
+                  ${profitSign}${formatManWon(profit)} (${profitSign}${profitRate}%)
+                </span>
+              </div>
+            </div>
+          `;
+        }
 
         return `
           <div class="card">
             <div class="stock-row">
               <div>
                 <div style="font-weight:800; font-size:15px;">${s.name} <span style="font-size:11px; color:#64748b;">(${s.risk_level})</span>${warnBadge}</div>
-                <div style="font-size:12px; color:#64748b; margin-top:2px;">보유: <b>${myQty}주</b></div>
+                <div style="font-size:12px; color:#64748b; margin-top:2px;">보유: <b>${qty}주</b></div>
               </div>
               <div style="text-align:right;">
                 <div style="font-weight:800; font-size:15px;">${formatManWon(s.current_price)}</div>
                 <div class="${tagClass}">${sign}${rate}%</div>
               </div>
             </div>
+            ${profitBoxHtml}
             <div style="display:flex; gap:8px; margin-top:10px;">
               <button class="btn btn-danger" style="flex:1;" onclick="tradeStock('${s.ticker}', 1)">1주 매수</button>
               <button class="btn btn-primary" style="flex:1;" onclick="tradeStock('${s.ticker}', -1)">1주 매도</button>
@@ -814,22 +856,39 @@
       }).join("");
   }
 
-  // 주식 매수/매도
+  // 주식 매수/매도 (평단가 및 원금 자동 갱신)
   async function tradeStock(ticker, delta) {
     const stock = state.stocks.find(s => s.ticker === ticker);
     if (!stock) return;
+
     const portfolio = { ...(state.me.portfolio || {}) };
-    const currentQty = portfolio[ticker] || 0;
+    const current = getHolding(portfolio, ticker);
 
     if (delta > 0) {
+      // 매수: 원금에 현재 매수가 누적
       if (state.me.cash < stock.current_price) return alert("현금이 부족합니다!");
       state.me.cash -= stock.current_price;
-      portfolio[ticker] = currentQty + 1;
+      portfolio[ticker] = {
+        qty: current.qty + 1,
+        cost: current.cost + stock.current_price
+      };
     } else {
-      if (currentQty <= 0) return alert("보유한 주식이 없습니다!");
+      // 매도: 평균 매수가 비율만큼 원금 차감
+      if (current.qty <= 0) return alert("보유한 주식이 없습니다!");
+      const avgPrice = current.cost / current.qty;
       state.me.cash += stock.current_price;
-      portfolio[ticker] = currentQty - 1;
+
+      const nextQty = current.qty - 1;
+      if (nextQty === 0) {
+        delete portfolio[ticker];
+      } else {
+        portfolio[ticker] = {
+          qty: nextQty,
+          cost: Math.round(current.cost - avgPrice)
+        };
+      }
     }
+
     state.me.portfolio = portfolio;
 
     if (isSupabaseMode) {
